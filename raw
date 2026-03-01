@@ -1,0 +1,357 @@
+-- Executor check
+if not setfpscap then
+    warn("Executor does not support setfpscap!")
+    return
+end
+
+-- Remove old GUI
+if game.CoreGui:FindFirstChild("ModernFPSCap") then
+    game.CoreGui.ModernFPSCap:Destroy()
+end
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Save per account
+local SAVE_FILE = "modern_fpscap_" .. LocalPlayer.UserId .. ".txt"
+local savedFPS = 60
+
+if isfile and readfile and isfile(SAVE_FILE) then
+    local content = tonumber(readfile(SAVE_FILE))
+    if content then
+        savedFPS = content
+        setfpscap(savedFPS)
+    end
+end
+
+-- Create GUI
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ModernFPSCap"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.ResetOnSpawn = false
+
+-- Main Window
+local Main = Instance.new("Frame")
+Main.Parent = ScreenGui
+Main.Size = UDim2.new(0, 360, 0, 260)
+Main.Position = UDim2.new(0.5, -180, 0.5, -130)
+Main.BackgroundColor3 = Color3.fromRGB(15,15,15)
+Main.BorderSizePixel = 0
+Main.ZIndex = 5
+Instance.new("UICorner", Main).CornerRadius = UDim.new(0,12)
+
+-- Top bar
+local TopBar = Instance.new("Frame")
+TopBar.Parent = Main
+TopBar.Size = UDim2.new(1, 0, 0, 55)
+TopBar.BackgroundTransparency = 1
+TopBar.ZIndex = 6
+
+-- Drag handle (reliable in Volt)
+local DragHandle = Instance.new("TextButton")
+DragHandle.Parent = TopBar
+DragHandle.Size = UDim2.new(1, -70, 1, 0) -- leaves space for close
+DragHandle.Position = UDim2.new(0, 0, 0, 0)
+DragHandle.BackgroundTransparency = 1
+DragHandle.Text = ""
+DragHandle.AutoButtonColor = false
+DragHandle.ZIndex = 40
+DragHandle.Active = true
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Parent = TopBar
+Title.Size = UDim2.new(1, -90, 1, 0)
+Title.Position = UDim2.new(0, 20, 0, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "$$$"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 22
+Title.TextColor3 = Color3.fromRGB(255,255,255)
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.ZIndex = 10
+
+-- Close Button
+local Close = Instance.new("TextButton")
+Close.Parent = Main
+Close.Size = UDim2.new(0, 28, 0, 28)
+Close.Position = UDim2.new(1, -38, 0, 12)
+Close.Text = "X"
+Close.Font = Enum.Font.GothamBold
+Close.TextSize = 14
+Close.BackgroundColor3 = Color3.fromRGB(40,40,40)
+Close.TextColor3 = Color3.new(1,1,1)
+Close.ZIndex = 9999
+Close.Active = true
+Close.AutoButtonColor = true
+Instance.new("UICorner", Close).CornerRadius = UDim.new(1,0)
+
+-- FPS Label
+local FPSLabel = Instance.new("TextLabel")
+FPSLabel.Parent = Main
+FPSLabel.Position = UDim2.new(0, 20, 0, 55)
+FPSLabel.Size = UDim2.new(1, -40, 0, 30)
+FPSLabel.BackgroundTransparency = 1
+FPSLabel.Text = "FPS: 0"
+FPSLabel.Font = Enum.Font.Gotham
+FPSLabel.TextSize = 16
+FPSLabel.TextColor3 = Color3.fromRGB(200,200,200)
+FPSLabel.TextXAlignment = Enum.TextXAlignment.Left
+FPSLabel.ZIndex = 6
+
+-- Presets (even spacing)
+local Presets = Instance.new("Frame")
+Presets.Parent = Main
+Presets.Position = UDim2.new(0.1, 0, 0.40, 0) -- EVEN SPACING
+Presets.Size = UDim2.new(0.8, 0, 0, 34)
+Presets.BackgroundTransparency = 1
+Presets.ZIndex = 6
+
+local presetLayout = Instance.new("UIListLayout")
+presetLayout.Parent = Presets
+presetLayout.FillDirection = Enum.FillDirection.Horizontal
+presetLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+presetLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+presetLayout.Padding = UDim.new(0, 8)
+
+-- TextBox (even spacing)
+local Box = Instance.new("TextBox")
+Box.Parent = Main
+Box.Position = UDim2.new(0.1, 0, 0.54, 0) -- EVEN SPACING
+Box.Size = UDim2.new(0.8, 0, 0, 40)
+Box.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Box.Text = tostring(savedFPS)
+Box.Font = Enum.Font.Gotham
+Box.TextSize = 18
+Box.TextColor3 = Color3.fromRGB(255,255,255)
+Box.ClearTextOnFocus = true
+Box.ZIndex = 6
+Instance.new("UICorner", Box).CornerRadius = UDim.new(0,8)
+
+-- Apply Button (even spacing)
+local Apply = Instance.new("TextButton")
+Apply.Parent = Main
+Apply.Position = UDim2.new(0.1, 0, 0.68, 0) -- EVEN SPACING
+Apply.Size = UDim2.new(0.8, 0, 0, 40)
+Apply.BackgroundColor3 = Color3.fromRGB(35,35,35)
+Apply.Text = "Apply"
+Apply.Font = Enum.Font.Gotham
+Apply.TextSize = 18
+Apply.TextColor3 = Color3.fromRGB(255,255,255)
+Apply.ZIndex = 6
+Apply.Active = true
+Apply.AutoButtonColor = true
+Instance.new("UICorner", Apply).CornerRadius = UDim.new(0,8)
+
+-- Floating $$$ Reopen Button
+local Reopen = Instance.new("TextButton")
+Reopen.Parent = ScreenGui
+Reopen.Size = UDim2.new(0, 45, 0, 45)
+Reopen.Position = UDim2.new(0, 40, 0.5, -22)
+Reopen.BackgroundColor3 = Color3.fromRGB(25,25,25)
+Reopen.Text = "$$$"
+Reopen.Font = Enum.Font.GothamBold
+Reopen.TextSize = 16
+Reopen.TextColor3 = Color3.new(1,1,1)
+Reopen.Visible = false
+Reopen.ZIndex = 10000
+Reopen.Active = true
+Reopen.AutoButtonColor = true
+Instance.new("UICorner", Reopen).CornerRadius = UDim.new(0,10)
+
+-- Press animation using UIScale (for presets)
+local function addPressAnim(btn, downScale)
+    downScale = downScale or 0.90
+    local uiScale = Instance.new("UIScale")
+    uiScale.Scale = 1
+    uiScale.Parent = btn
+
+    local tInfo = TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local downTween = TweenService:Create(uiScale, tInfo, {Scale = downScale})
+    local upTween = TweenService:Create(uiScale, tInfo, {Scale = 1})
+
+    btn.MouseButton1Down:Connect(function()
+        downTween:Play()
+    end)
+
+    btn.MouseButton1Up:Connect(function()
+        upTween:Play()
+    end)
+
+    btn.MouseLeave:Connect(function()
+        upTween:Play()
+    end)
+end
+
+-- Preset Button Creator (old style + aligned to textbox edges)
+local function makePresetButton(value)
+    local b = Instance.new("TextButton")
+    b.Parent = Presets
+
+    -- 5 across; padding 8px * 4 = 32px gaps; this fits within the row without overflow
+    b.Size = UDim2.new(0.2, -7, 1, 0)
+
+    b.BackgroundColor3 = Color3.fromRGB(35,35,35)
+    b.Text = tostring(value)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.TextColor3 = Color3.fromRGB(255,255,255)
+    b.ZIndex = 7
+    b.Active = true
+    b.AutoButtonColor = true
+    Instance.new("UICorner", b).CornerRadius = UDim.new(0,8)
+
+    addPressAnim(b, 0.90)
+
+    b.MouseButton1Down:Connect(function()
+        Box.Text = tostring(value)
+        setfpscap(value)
+        if writefile then
+            writefile(SAVE_FILE, tostring(value))
+        end
+        Apply.Text = "Applied ✓"
+        task.wait(0.6)
+        Apply.Text = "Apply"
+    end)
+
+    return b
+end
+
+makePresetButton(10)
+makePresetButton(17)
+makePresetButton(25)
+makePresetButton(30)
+makePresetButton(60)
+
+-- Drag system for Main (from DragHandle only)
+do
+    local dragging = false
+    local dragStart, startPos
+    local dragInput
+
+    DragHandle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            dragStart = input.Position
+            startPos = Main.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    DragHandle.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - dragStart
+            Main.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+end
+
+-- Drag fix for Reopen (no open after drag)
+do
+    local dragging = false
+    local moved = false
+    local dragStart, startPos
+    local dragInput
+
+    Reopen.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            moved = false
+            dragStart = input.Position
+            startPos = Reopen.Position
+
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+
+    Reopen.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement then
+            dragInput = input
+        end
+    end)
+
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - dragStart
+            if delta.Magnitude > 4 then
+                moved = true
+            end
+
+            Reopen.Position = UDim2.new(
+                startPos.X.Scale,
+                startPos.X.Offset + delta.X,
+                startPos.Y.Scale,
+                startPos.Y.Offset + delta.Y
+            )
+        end
+    end)
+
+    -- Click-to-open ONLY if not moved
+    Reopen.MouseButton1Up:Connect(function()
+        if not moved then
+            Main.Visible = true
+            Reopen.Visible = false
+        end
+    end)
+end
+
+-- Apply logic
+Apply.MouseButton1Down:Connect(function()
+    local fps = tonumber(Box.Text)
+    if fps and fps > 0 and fps <= 1000 then
+        setfpscap(fps)
+        if writefile then
+            writefile(SAVE_FILE, tostring(fps))
+        end
+        Apply.Text = "Applied ✓"
+        task.wait(0.8)
+        Apply.Text = "Apply"
+    else
+        Apply.Text = "Invalid"
+        task.wait(0.8)
+        Apply.Text = "Apply"
+    end
+end)
+
+-- Close (shows Reopen button)
+Close.MouseButton1Down:Connect(function()
+    Main.Visible = false
+    Reopen.Visible = true
+end)
+
+-- Live FPS counter
+local frames = 0
+local lastTime = tick()
+
+RunService.RenderStepped:Connect(function()
+    frames = frames + 1
+    if tick() - lastTime >= 1 then
+        FPSLabel.Text = "FPS: " .. frames
+        frames = 0
+        lastTime = tick()
+    end
+end)
